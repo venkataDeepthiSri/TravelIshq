@@ -1,13 +1,12 @@
-
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
+from typing import Literal, Optional
 from datetime import date, datetime
 
 
 class BookingCreate(BaseModel):
-    trip_id: int
-    booking_type: str
-    item_id: int
+    trip_id: int = Field(ge=1)
+    booking_type: Literal["hotel", "transport", "attraction"]
+    item_id: int = Field(ge=1)
     booking_date: date
     start_date: Optional[date] = None
     end_date: Optional[date] = None
@@ -21,7 +20,7 @@ class BookingUpdate(BaseModel):
     end_date: Optional[date] = None
     number_of_people: Optional[int] = Field(default=None, ge=1)
     total_amount: Optional[float] = Field(default=None, gt=0)
-    status: Optional[str] = None
+    status: Optional[Literal["pending", "confirmed", "cancelled"]] = None
 
 
 class BookingResponse(BaseModel):
@@ -37,5 +36,4 @@ class BookingResponse(BaseModel):
     total_amount: float
     status: str
     created_at: Optional[datetime] = None
-
     model_config = ConfigDict(from_attributes=True)

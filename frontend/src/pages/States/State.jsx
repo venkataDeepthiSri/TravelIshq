@@ -1,6 +1,7 @@
 import { Link, Navigate, useParams } from "react-router-dom";
 import PageHero from "../../components/PageHero";
-import destinations from "../../data/destinations";
+import DestinationStatus from "../../components/DestinationStatus";
+import { useDestinations } from "../../context/DestinationContext";
 
 const stateDetails = {
   telangana: {
@@ -23,6 +24,12 @@ const stateDetails = {
 
 function State() {
   const { stateId } = useParams();
+  const {
+    destinations,
+    loading,
+    error,
+    reload
+  } = useDestinations();
   const state = stateDetails[stateId];
 
   if (!state) {
@@ -32,7 +39,13 @@ function State() {
   const places = destinations.filter((place) => place.state === state.name);
 
   return (
-    <main>
+    <DestinationStatus
+      loading={loading}
+      error={error}
+      empty={!destinations.length}
+      reload={reload}
+    >
+      <main>
       <PageHero
         eyebrow={state.eyebrow}
         title={state.title}
@@ -73,7 +86,8 @@ function State() {
           </div>
         </div>
       </section>
-    </main>
+      </main>
+    </DestinationStatus>
   );
 }
 

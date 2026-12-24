@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import destinations from "../../data/destinations";
+import DestinationStatus from "../../components/DestinationStatus";
+import { useDestinations } from "../../context/DestinationContext";
 
 const traditions = [
   {
@@ -17,10 +18,35 @@ const traditions = [
 ];
 
 function Culture() {
+  const {
+    destinations,
+    loading,
+    error,
+    reload
+  } = useDestinations();
   const feature = destinations.find((place) => place.name === "Gandikota") ?? destinations[0];
 
+  if (!destinations.length) {
+    return (
+      <DestinationStatus
+        loading={loading}
+        error={error}
+        empty
+        reload={reload}
+      >
+        {null}
+      </DestinationStatus>
+    );
+  }
+
   return (
-    <main>
+    <DestinationStatus
+      loading={loading}
+      error={error}
+      empty={!destinations.length}
+      reload={reload}
+    >
+      <main>
         <section className="culture-page-hero">
           <img src={feature.image} alt={feature.name} />
           <div className="culture-page-hero__copy">
@@ -64,7 +90,8 @@ function Culture() {
             <Link to="/#destinations" className="btn btn-gold">Explore destinations</Link>
           </div>
         </section>
-    </main>
+      </main>
+    </DestinationStatus>
   );
 }
 

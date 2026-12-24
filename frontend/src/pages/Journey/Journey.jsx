@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import destinations from "../../data/destinations";
+import DestinationStatus from "../../components/DestinationStatus";
+import { useDestinations } from "../../context/DestinationContext";
 
 const nodePositions = [
   { left: "50%", top: "46%" },
@@ -11,8 +12,13 @@ const nodePositions = [
 ];
 
 const routeModes = ["Nearby", "Same district", "Similar"];
+const routeModeDescriptions = {
+  Nearby: "Prioritizes places close to your current story.",
+  "Same district": "Keeps the route within the same district.",
+  Similar: "Finds places with a similar kind of experience."
+};
 
-function getRelatedPlaces(place, mode) {
+function getRelatedPlaces(destinations, place, mode) {
   return destinations
     .filter((item) => item.id !== place.id)
     .map((item) => {
@@ -42,12 +48,23 @@ function getRelatedPlaces(place, mode) {
 }
 
 function Journey() {
-  const [currentPlace, setCurrentPlace] = useState(destinations[0]);
+  const {
+    destinations,
+    loading,
+    error,
+    reload
+  } = useDestinations();
+  const [currentPlaceId, setCurrentPlaceId] = useState(null);
   const [questMode, setQuestMode] = useState("Nearby");
-  const [discovered, setDiscovered] = useState(() => new Set([destinations[0].id]));
+  const [discovered, setDiscovered] = useState(() => new Set());
+  const currentPlace = destinations.find(
+    (place) => place.id === currentPlaceId
+  ) ?? destinations[0];
   const relatedPlaces = useMemo(
-    () => getRelatedPlaces(currentPlace, questMode),
-    [currentPlace, questMode]
+    () => currentPlace
+      ? getRelatedPlaces(destinations, currentPlace, questMode)
+      : [],
+    [destinations, currentPlace, questMode]
   );
   const journeyPlaces = [currentPlace, ...relatedPlaces];
   const xp = discovered.size * 120;
@@ -56,7 +73,7 @@ function Journey() {
   const nextPlace = relatedPlaces.find((place) => !discovered.has(place.id)) ?? relatedPlaces[0];
 
   const selectPlace = (place) => {
-    setCurrentPlace(place);
+    setCurrentPlaceId(place.id);
     setDiscovered((previous) => {
       const next = new Set(previous);
       next.add(place.id);
@@ -68,8 +85,27 @@ function Journey() {
     if (nextPlace) selectPlace(nextPlace);
   };
 
+  if (!destinations.length) {
+    return (
+      <DestinationStatus
+        loading={loading}
+        error={error}
+        empty
+        reload={reload}
+      >
+        {null}
+      </DestinationStatus>
+    );
+  }
+
   return (
-    <main className="journey-page">
+    <DestinationStatus
+      loading={loading}
+      error={error}
+      empty={!destinations.length}
+      reload={reload}
+    >
+      <main className="journey-page">
       <section className="journey-stage">
         <img
           key={currentPlace.id}
@@ -96,6 +132,9 @@ function Journey() {
 
         <div className="journey-controls">
           <p>Choose how places connect</p>
+          <span className="journey-mode-description" aria-live="polite">
+            {routeModeDescriptions[questMode]}
+          </span>
           <div className="journey-modes" role="group" aria-label="Choose journey route">
             {routeModes.map((mode) => (
               <button
@@ -138,6 +177,7 @@ function Journey() {
                 key={place.id}
                 data-journey-node={place.id}
                 aria-pressed={active}
+                aria-label={`${place.name}, ${place.relation ?? "starting point"}`}
                 onClick={() => selectPlace(place)}
               >
                 <span>{active ? "YOU ARE HERE" : found ? "FOUND" : "TAP TO EXPLORE"}</span>
@@ -168,7 +208,8 @@ function Journey() {
           </div>
         </div>
       </section>
-    </main>
+      </main>
+    </DestinationStatus>
   );
 }
 

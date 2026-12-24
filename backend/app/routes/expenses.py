@@ -1,5 +1,4 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
@@ -56,7 +55,11 @@ def get_user_expense(expense_id: int, user_id: int, db: Session):
 
 
 # 1. Add an expense
-@router.post("/", response_model=ExpenseResponse)
+@router.post(
+    "/",
+    response_model=ExpenseResponse,
+    status_code=status.HTTP_201_CREATED
+)
 def create_expense(
     expense: ExpenseCreate,
     db: Session = Depends(get_db),
@@ -343,6 +346,15 @@ def update_expense(
     )
 
     update_data = expense_data.model_dump(exclude_unset=True)
+
+    if (
+        "category" in expense_data.model_fields_set
+        and update_data["category"] is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Category cannot be null"
+        )
 
     if "trip_id" in update_data:
         if update_data["trip_id"] is None:

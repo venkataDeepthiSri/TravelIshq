@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import PageHero from "../../components/PageHero";
-import destinations from "../../data/destinations";
+import DestinationStatus from "../../components/DestinationStatus";
+import { useDestinations } from "../../context/DestinationContext";
 
 const principles = [
   {
@@ -18,8 +19,34 @@ const principles = [
 ];
 
 function About() {
+  const {
+    destinations,
+    loading,
+    error,
+    reload
+  } = useDestinations();
+
+  if (!destinations.length) {
+    return (
+      <DestinationStatus
+        loading={loading}
+        error={error}
+        empty
+        reload={reload}
+      >
+        {null}
+      </DestinationStatus>
+    );
+  }
+
   return (
-    <main>
+    <DestinationStatus
+      loading={loading}
+      error={error}
+      empty={!destinations.length}
+      reload={reload}
+    >
+      <main>
       <PageHero
         eyebrow="About Telugu Heritage"
         title="Stories worth travelling for"
@@ -65,7 +92,8 @@ function About() {
           <Link to="/destinations" className="btn btn-gold">View destinations</Link>
         </div>
       </section>
-    </main>
+      </main>
+    </DestinationStatus>
   );
 }
 

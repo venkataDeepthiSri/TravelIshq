@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 function Navbar() {
+  const { isAuthenticated, user, logout } = useAuth();
+
   return (
     <nav className="navbar navbar-expand-md navbar-dark" aria-label="Main navigation">
       <div className="container">
@@ -25,10 +28,18 @@ function Navbar() {
             <li className="nav-item"><Link className="nav-link" to="/states">States</Link></li>
             <li className="nav-item"><Link className="nav-link" to="/destinations">Destinations</Link></li>
             <li className="nav-item"><Link className="nav-link" to="/journey">Journey</Link></li>
+            <li className="nav-item"><Link className="nav-link" to="/planner">Planner</Link></li>
             <li className="nav-item"><Link className="nav-link" to="/culture">Culture</Link></li>
             <li className="nav-item"><Link className="nav-link" to="/about">About</Link></li>
           </ul>
-          <Link to="/contact" className="btn btn-gold btn-sm">Contact</Link>
+          {isAuthenticated ? (
+            <div className="navbar-user">
+              <span>{user?.name}</span>
+              <button type="button" onClick={logout}>Logout</button>
+            </div>
+          ) : (
+            <Link to="/login" className="btn btn-gold btn-sm">Login</Link>
+          )}
         </div>
       </div>
     </nav>

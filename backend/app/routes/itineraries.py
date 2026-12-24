@@ -1,5 +1,4 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.services.itinerary_generator import generate_itinerary
 from app.database import get_db
@@ -49,7 +48,11 @@ def get_user_itinerary(itinerary_id: int, user_id: int, db: Session):
 
 
 # 1. Create itinerary activity
-@router.post("/", response_model=ItineraryResponse)
+@router.post(
+    "/",
+    response_model=ItineraryResponse,
+    status_code=status.HTTP_201_CREATED
+)
 def create_itinerary(
     itinerary: ItineraryCreate,
     db: Session = Depends(get_db),
@@ -160,6 +163,24 @@ def update_itinerary(
     )
 
     update_data = itinerary_data.model_dump(exclude_unset=True)
+
+    if (
+        "activity_name" in itinerary_data.model_fields_set
+        and update_data["activity_name"] is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Activity name cannot be null"
+        )
+
+    if (
+        "trip_id" in itinerary_data.model_fields_set
+        and update_data["trip_id"] is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Trip ID cannot be null"
+        )
 
     new_trip_id = update_data.get("trip_id", itinerary.trip_id)
 

@@ -1,21 +1,9 @@
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from secrets import token_hex
-
 from app.database import get_db
-from app.models.entities import (
-    Booking,
-    Trip,
-    Hotel,
-    Transport,
-    Attraction
-)
-from app.schemas.booking import (
-    BookingCreate,
-    BookingUpdate,
-    BookingResponse
-)
+from app.models.entities import ( Booking, Trip, Hotel, Transport, Attraction )
+from app.schemas.booking import ( BookingCreate, BookingUpdate, BookingResponse )
 from app.utils.dependencies import get_current_user
 from app.models.entities import User
 
@@ -25,52 +13,21 @@ router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
 # Check whether the trip belongs to the logged-in customer
 def get_user_trip(trip_id: int, user_id: int, db: Session):
-    trip = db.query(Trip).filter(
-        Trip.id == trip_id,
-        Trip.user_id == user_id
-    ).first()
-
+    trip = db.query(Trip).filter(Trip.id == trip_id, Trip.user_id == user_id).first()
     if not trip:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Trip not found"
-        )
-
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
     return trip
 
 
 # Validate the selected hotel, transport or attraction
-def validate_booking_item(
-    booking_type: str,
-    item_id: int,
-    destination_id: int,
-    db: Session
-):
-    item_models = {
-        "hotel": Hotel,
-        "transport": Transport,
-        "attraction": Attraction
-    }
-
+def validate_booking_item(booking_type: str, item_id: int, destination_id: int, db: Session):
+    item_models = {"hotel": Hotel, "transport": Transport, "attraction": Attraction}
     model = item_models.get(booking_type.lower())
-
     if not model:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid booking type"
-        )
-
-    item = db.query(model).filter(
-        model.id == item_id,
-        model.destination_id == destination_id
-    ).first()
-
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid booking type")
+    item = db.query(model).filter(model.id == item_id, model.destination_id == destination_id).first()
     if not item:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Selected item not found for this destination"
-        )
-
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Selected item not found for this destination")
     return item
 
 
@@ -136,6 +93,13 @@ def create_booking(
             raise HTTPException(
                 status_code=400,
                 detail="Booking end date is after the trip"
+            )
+
+    if trip.end_date and booking_data.start_date:
+        if booking_data.start_date > trip.end_date:
+            raise HTTPException(
+                status_code=400,
+                detail="Booking start date is after the trip"
             )
 
     new_booking = Booking(
@@ -281,6 +245,13 @@ def update_booking(
             raise HTTPException(
                 status_code=400,
                 detail="Booking end date is after the trip"
+            )
+
+    if trip.end_date and booking_start:
+        if booking_start > trip.end_date:
+            raise HTTPException(
+                status_code=400,
+                detail="Booking start date is after the trip"
             )
 
     for key, value in update_data.items():

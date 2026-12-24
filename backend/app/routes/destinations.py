@@ -1,7 +1,6 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
 from app.database import get_db
 from app import models
 from app.schemas.destination import (
@@ -19,7 +18,11 @@ router = APIRouter(
 
 
 # 1. Create destination - ADMIN ONLY
-@router.post("/", response_model=DestinationResponse)
+@router.post(
+    "/",
+    response_model=DestinationResponse,
+    status_code=status.HTTP_201_CREATED
+)
 def create_destination(
     destination: DestinationCreate,
     db: Session = Depends(get_db),
@@ -30,7 +33,15 @@ def create_destination(
     )
 
     db.add(new_destination)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Destination slug already exists"
+        ) from error
+
     db.refresh(new_destination)
 
     return new_destination
@@ -81,10 +92,28 @@ def update_destination(
 
     data = updated_data.model_dump(exclude_unset=True)
 
+    for field_name in ("slug", "name", "city"):
+        if (
+            field_name in updated_data.model_fields_set
+            and data[field_name] is None
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail=f"{field_name.replace('_', ' ').title()} cannot be null"
+            )
+
     for key, value in data.items():
         setattr(destination, key, value)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Destination slug already exists"
+        ) from error
+
     db.refresh(destination)
 
     return destination
@@ -106,6 +135,39 @@ def delete_destination(
             status_code=404,
             detail="Destination not found"
         )
+
+    trip_ids = [
+        trip.id for trip in db.query(models.Trip).filter(
+            models.Trip.destination_id == destination.id
+        ).all()
+    ]
+
+    if trip_ids:
+        db.query(models.Booking).filter(
+            models.Booking.trip_id.in_(trip_ids)
+        ).delete(synchronize_session=False)
+        db.query(models.TripExpense).filter(
+            models.TripExpense.trip_id.in_(trip_ids)
+        ).delete(synchronize_session=False)
+        db.query(models.Itinerary).filter(
+            models.Itinerary.trip_id.in_(trip_ids)
+        ).delete(synchronize_session=False)
+        db.query(models.Trip).filter(
+            models.Trip.id.in_(trip_ids)
+        ).delete(synchronize_session=False)
+
+    db.query(models.Attraction).filter(
+        models.Attraction.destination_id == destination.id
+    ).delete(synchronize_session=False)
+    db.query(models.Hotel).filter(
+        models.Hotel.destination_id == destination.id
+    ).delete(synchronize_session=False)
+    db.query(models.Restaurant).filter(
+        models.Restaurant.destination_id == destination.id
+    ).delete(synchronize_session=False)
+    db.query(models.Transport).filter(
+        models.Transport.destination_id == destination.id
+    ).delete(synchronize_session=False)
 
     db.delete(destination)
     db.commit()

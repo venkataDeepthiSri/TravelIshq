@@ -1,5 +1,4 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -21,7 +20,11 @@ router = APIRouter(
 
 
 # 1. Create hotel - ADMIN ONLY
-@router.post("/", response_model=HotelResponse)
+@router.post(
+    "/",
+    response_model=HotelResponse,
+    status_code=status.HTTP_201_CREATED
+)
 def create_hotel(
     hotel: HotelCreate,
     db: Session = Depends(get_db),
@@ -162,6 +165,15 @@ def update_hotel(
         )
 
     data = updated_data.model_dump(exclude_unset=True)
+
+    if (
+        "name" in updated_data.model_fields_set
+        and data["name"] is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Name cannot be null"
+        )
 
     if "destination_id" in data:
         if data["destination_id"] is None:

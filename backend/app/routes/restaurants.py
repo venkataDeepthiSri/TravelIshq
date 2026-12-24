@@ -1,5 +1,4 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -18,7 +17,11 @@ router = APIRouter(prefix="/restaurants", tags=["Restaurants"])
 
 
 # 1. Add a restaurant - ADMIN ONLY
-@router.post("/", response_model=RestaurantResponse)
+@router.post(
+    "/",
+    response_model=RestaurantResponse,
+    status_code=status.HTTP_201_CREATED
+)
 def create_restaurant(
     restaurant: RestaurantCreate,
     db: Session = Depends(get_db),
@@ -111,6 +114,15 @@ def update_restaurant(
         )
 
     update_data = restaurant_data.model_dump(exclude_unset=True)
+
+    if (
+        "name" in restaurant_data.model_fields_set
+        and update_data["name"] is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Name cannot be null"
+        )
 
     if "destination_id" in update_data:
         if update_data["destination_id"] is None:

@@ -1,7 +1,5 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-
 from app.database import get_db
 from app.models.entities import Transport, Destination
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -10,7 +8,6 @@ from app.schemas.transport import (
     TransportUpdate,
     TransportResponse
 )
-
 from app.utils.dependencies import require_admin
 
 
@@ -18,7 +15,11 @@ router = APIRouter(prefix="/transport", tags=["Transport"])
 
 
 # 1. Add transport - ADMIN ONLY
-@router.post("/", response_model=TransportResponse)
+@router.post(
+    "/",
+    response_model=TransportResponse,
+    status_code=status.HTTP_201_CREATED
+)
 def create_transport(
     transport: TransportCreate,
     db: Session = Depends(get_db),
@@ -160,6 +161,15 @@ def update_transport(
         )
 
     update_data = transport_data.model_dump(exclude_unset=True)
+
+    if (
+        "transport_type" in transport_data.model_fields_set
+        and update_data["transport_type"] is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Transport type cannot be null"
+        )
 
     if "destination_id" in update_data:
 

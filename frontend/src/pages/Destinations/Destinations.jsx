@@ -1,12 +1,19 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import PageHero from "../../components/PageHero";
-import destinations from "../../data/destinations";
+import DestinationStatus from "../../components/DestinationStatus";
+import { useDestinations } from "../../context/DestinationContext";
 
 const categories = ["All", "Temples", "Food", "Art & Craft", "Forts", "Nature"];
 const districts = ["All districts", "Warangal", "Hyderabad", "Anantapur", "Kadapa"];
 
 function Destinations() {
+  const {
+    destinations,
+    loading,
+    error,
+    reload
+  } = useDestinations();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [district, setDistrict] = useState("All districts");
@@ -26,7 +33,7 @@ function Destinations() {
       const matchesDistrict = district === "All districts" || place.district === district;
       return matchesSearch && matchesCategory && matchesDistrict;
     });
-  }, [query, category, district]);
+  }, [query, category, district, destinations]);
 
   const resetFilters = () => {
     setQuery("");
@@ -34,8 +41,27 @@ function Destinations() {
     setDistrict("All districts");
   };
 
+  if (!destinations.length) {
+    return (
+      <DestinationStatus
+        loading={loading}
+        error={error}
+        empty
+        reload={reload}
+      >
+        {null}
+      </DestinationStatus>
+    );
+  }
+
   return (
-    <main>
+    <DestinationStatus
+      loading={loading}
+      error={error}
+      empty={!destinations.length}
+      reload={reload}
+    >
+      <main>
       <PageHero
         eyebrow="Places to discover"
         title="Destinations with a story"
@@ -116,7 +142,8 @@ function Destinations() {
           <Link to="/states" className="btn btn-gold">View states</Link>
         </div>
       </section>
-    </main>
+      </main>
+    </DestinationStatus>
   );
 }
 

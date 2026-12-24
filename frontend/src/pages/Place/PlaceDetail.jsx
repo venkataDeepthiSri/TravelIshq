@@ -1,18 +1,44 @@
 import { Navigate, useParams } from "react-router-dom";
 import GoogleMap from "../../components/GoogleMap/GoogleMap";
 import PageHero from "../../components/PageHero";
-import destinations from "../../data/destinations";
+import DestinationStatus from "../../components/DestinationStatus";
+import { useDestinations } from "../../context/DestinationContext";
 
 function PlaceDetail() {
   const { placeId } = useParams();
+  const {
+    destinations,
+    loading,
+    error,
+    reload
+  } = useDestinations();
   const place = destinations.find((item) => item.slug === placeId);
 
-  if (!place) {
+  if (!destinations.length) {
+    return (
+      <DestinationStatus
+        loading={loading}
+        error={error}
+        empty
+        reload={reload}
+      >
+        {null}
+      </DestinationStatus>
+    );
+  }
+
+  if (!loading && !error && !place) {
     return <Navigate to="/destinations" replace />;
   }
 
   return (
-    <main>
+    <DestinationStatus
+      loading={loading}
+      error={error}
+      empty={!destinations.length}
+      reload={reload}
+    >
+      <main>
       <PageHero
         eyebrow={place.category}
         title={place.name}
@@ -53,7 +79,8 @@ function PlaceDetail() {
           </article>
         </div>
       </section>
-    </main>
+      </main>
+    </DestinationStatus>
   );
 }
 

@@ -1,25 +1,53 @@
 import { Link } from "react-router-dom";
 import PageHero from "../../components/PageHero";
-import destinations from "../../data/destinations";
-
-const states = [
-  {
-    name: "Telangana",
-    number: "01",
-    description: "Royal forts, dynastic histories and traditions shaped by centuries of layered culture.",
-    image: destinations.find((place) => place.state === "Telangana")?.image
-  },
-  {
-    name: "Andhra Pradesh",
-    number: "02",
-    description: "Sacred temples, living art and landscapes carved by ancient stories.",
-    image: destinations.find((place) => place.state === "Andhra Pradesh")?.image
-  }
-];
+import DestinationStatus from "../../components/DestinationStatus";
+import { useDestinations } from "../../context/DestinationContext";
 
 function States() {
+  const {
+    destinations,
+    loading,
+    error,
+    reload
+  } = useDestinations();
+  const states = [
+    {
+      name: "Telangana",
+      number: "01",
+      description: "Royal forts, dynastic histories and traditions shaped by centuries of layered culture.",
+      image: destinations.find((place) => place.state === "Telangana")?.image
+    },
+    {
+      name: "Andhra Pradesh",
+      number: "02",
+      description: "Sacred temples, living art and landscapes carved by ancient stories.",
+      image: destinations.find(
+        (place) => place.state === "Andhra Pradesh"
+      )?.image
+    }
+  ];
+
+  if (!destinations.length) {
+    return (
+      <DestinationStatus
+        loading={loading}
+        error={error}
+        empty
+        reload={reload}
+      >
+        {null}
+      </DestinationStatus>
+    );
+  }
+
   return (
-    <main>
+    <DestinationStatus
+      loading={loading}
+      error={error}
+      empty={!destinations.length}
+      reload={reload}
+    >
+      <main>
       <PageHero
         eyebrow="Two states, one heritage"
         title="The Telugu lands"
@@ -60,7 +88,8 @@ function States() {
           <Link to="/culture" className="btn btn-gold">Explore culture</Link>
         </div>
       </section>
-    </main>
+      </main>
+    </DestinationStatus>
   );
 }
 

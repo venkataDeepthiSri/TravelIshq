@@ -1,9 +1,36 @@
 import PageHero from "../../components/PageHero";
-import destinations from "../../data/destinations";
+import DestinationStatus from "../../components/DestinationStatus";
+import { useDestinations } from "../../context/DestinationContext";
 
 function Contact() {
+  const {
+    destinations,
+    loading,
+    error,
+    reload
+  } = useDestinations();
+
+  if (!destinations.length) {
+    return (
+      <DestinationStatus
+        loading={loading}
+        error={error}
+        empty
+        reload={reload}
+      >
+        {null}
+      </DestinationStatus>
+    );
+  }
+
   return (
-    <main>
+    <DestinationStatus
+      loading={loading}
+      error={error}
+      empty={!destinations.length}
+      reload={reload}
+    >
+      <main>
       <PageHero
         eyebrow="Contact"
         title="Plan a meaningful journey"
@@ -49,7 +76,8 @@ function Contact() {
           </form>
         </div>
       </section>
-    </main>
+      </main>
+    </DestinationStatus>
   );
 }
 

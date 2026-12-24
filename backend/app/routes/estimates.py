@@ -1,9 +1,6 @@
-
 from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from app.database import get_db
 from app.models.entities import (
     Hotel,
@@ -12,7 +9,10 @@ from app.models.entities import (
     Restaurant,
     Attraction
 )
-from app.schemas.estimate import TripEstimateRequest
+from app.schemas.estimate import (
+    TripEstimateRequest,
+    TripEstimateResponse
+)
 
 
 router = APIRouter(
@@ -21,7 +21,7 @@ router = APIRouter(
 )
 
 
-@router.post("/trip")
+@router.post("/trip", response_model=TripEstimateResponse)
 def estimate_trip_cost(
     estimate: TripEstimateRequest,
     db: Session = Depends(get_db)
@@ -151,10 +151,6 @@ def estimate_trip_cost(
         + sightseeing_cost
     )
 
-
-    total_estimated_cost = (
-        accommodation_cost + transport_cost
-    )
 
     budget = estimate.total_budget
 
